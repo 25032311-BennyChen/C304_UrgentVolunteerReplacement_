@@ -1,9 +1,9 @@
-import {useState} from "react";
 
+import OrganiserHome from "./OrganiserHome";
 
 function App() {
   return (
-    <h1></h1>
+    <OrganiserHome />
   )
 }
 

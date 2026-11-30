@@ -1,5 +1,6 @@
 import { useState } from "react";
 import OrganiserHome from "./OrganiserHome";
+import OrganiserDashboard from "./OrganiserDashboard";
 
 // test for the volunteer request( will be removed afterwards )
 const organiserId = "U01";
@@ -10,6 +11,7 @@ const applications = [
 ];
 
 function App() {
+  const [page, setPage] = useState("home");
   const [events, setEvents] = useState([
     {
       id: "E01",
@@ -44,14 +46,29 @@ function App() {
   ]);
 
   return (
-    <OrganiserHome
-      organiserId={organiserId}
-      events={events}
-      setEvents={setEvents}
-      shifts={shifts}
-      setShifts={setShifts}
-      applications={applications}
-    />
+    <>
+      <nav aria-label="Organiser pages">
+        <button type="button" onClick={() => setPage("home")}>
+          Organiser Home
+        </button>
+        <button type="button" onClick={() => setPage("dashboard")}>
+          Organiser Dashboard
+        </button>
+      </nav>
+
+      {page === "dashboard" ? (
+        <OrganiserDashboard organiserId={organiserId} events={events} shifts={shifts} applications={applications}/>
+      ) : (
+        <OrganiserHome
+          organiserId={organiserId}
+          events={events}
+          setEvents={setEvents}
+          shifts={shifts}
+          setShifts={setShifts}
+          applications={applications}
+        />
+      )}
+    </>
   );
 }
 

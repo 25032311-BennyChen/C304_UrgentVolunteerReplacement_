@@ -1,9 +1,20 @@
 import {useState} from "react";
+import Navbar from "./Navbar.js"
+import VolunteerHome from "../pages/VolunteerHome.js";
+import VolunteerRequests from "../pages/VolunteerRequests.js";
 
 
 function App() {
+  const [page, setPage] = useState("VolunteerHome")
+
   return (
-    <h1></h1>
+    <div>
+      <Navbar setPage={setPage}/>
+
+      {page === "VolunteerHome" && <VolunteerHome/>}
+      {page === "VolunteerRequests" && <VolunteerRequests/>}
+    </div>
+    
   )
 }
 

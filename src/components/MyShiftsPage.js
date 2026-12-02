@@ -1,0 +1,301 @@
+import { useState } from "react";
+import FeedbackMessage from "../utils/FeedbackMessage";
+import {
+  MAX_REASON_LENGTH,
+  canWithdraw,
+  formatDateTime,
+  getApplicationPoints,
+  getBonusPoints,
+  getDisplayStatus,
+  hasShiftStarted,
+  validateWithdrawalReason,
+} from "../utils/shiftUtils";
+
+// Volunteer > My Shifts page.
+// This file holds the page plus its two child components:
+//   MyShiftsPage -> ShiftRecordCard (one per application) -> WithdrawForm
+
+const STATUS_FILTERS = [
+  "all",
+  "pending",
+  "approved",
+  "rejected",
+  "withdrawn",
+  "completed",
+];
+
+// Two-step withdrawal: (1) enter + validate a reason, (2) confirm.
+// Props:
+//   applicationId - used to build unique input ids
+//   shiftLabel    - text such as "Visitor Guide - Campus Open House"
+//   onConfirm     - function(reason) called only after the volunteer confirms
+//   onCancel      - function() closes the form
+function WithdrawForm({ applicationId, shiftLabel, onConfirm, onCancel }) {
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const [step, setStep] = useState("form"); // "form" | "confirm"
+
+  const inputId = `withdraw-reason-${applicationId}`;
+
+  function handleReasonChange(e) {
+    setReason(e.target.value);
+    if (error) setError(""); // clear the error as soon as the user edits
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const message = validateWithdrawalReason(reason);
+    if (message) {
+      setError(message);
+      return;
+    }
+    setStep("confirm");
+  }
+
+  function handleConfirm() {
+    onConfirm(reason.trim());
+  }
+
+  if (step === "confirm") {
+    return (
+      <div>
+        <p>
+          <strong>Are you sure you want to withdraw from {shiftLabel}?</strong>
+        </p>
+        <p>Your reason: {reason.trim()}</p>
+        <p>
+          The shift will be released immediately so other volunteers can apply.
+          This cannot be undone.
+        </p>
+        <button type="button" onClick={handleConfirm}>
+          Yes, withdraw
+        </button>{" "}
+        <button type="button" onClick={() => setStep("form")}>
+          Go back
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate>
+      <p>
+        <label htmlFor={inputId}>Reason for withdrawing (required)</label>
+      </p>
+      <textarea
+        id={inputId}
+        rows={3}
+        cols={40}
+        value={reason}
+        onChange={handleReasonChange}
+        placeholder="e.g. I have a clashing exam paper."
+        aria-invalid={error ? "true" : "false"}
+      />
+      <p>
+        {reason.trim().length}/{MAX_REASON_LENGTH} characters
+      </p>
+      {error && <p role="alert">Error: {error}</p>}
+      <button type="submit">Continue</button>{" "}
+      <button type="button" onClick={onCancel}>
+        Cancel
+      </button>
+    </form>
+  );
+}
+
+// Props:
+//   record            - { application, shift, event }
+//   isWithdrawing     - boolean, true when this card's withdraw form is open
+//   onStartWithdraw   - function(applicationId)
+//   onCancelWithdraw  - function()
+//   onConfirmWithdraw - function(applicationId, reason)
+function ShiftRecordCard({
+  record,
+  isWithdrawing,
+  onStartWithdraw,
+  onCancelWithdraw,
+  onConfirmWithdraw,
+}) {
+  const { application, shift, event } = record;
+  const status = application.status;
+  const shiftLabel = `${shift.roleName} - ${event.title}`;
+  const points = getApplicationPoints(application, shift);
+  const bonus = getBonusPoints(points);
+  const withdrawable = canWithdraw(application, shift);
+
+  function handleStartWithdraw() {
+    onStartWithdraw(application.id);
+  }
+
+  function handleConfirm(reason) {
+    onConfirmWithdraw(application.id, reason);
+  }
+
+  return (
+    <li>
+      <h3>{shiftLabel}</h3>
+      <p>Location: {event.location}</p>
+      <p>
+        When: {formatDateTime(shift.startAt)} to {formatDateTime(shift.endAt)}
+      </p>
+      <p>
+        Status: <strong>{getDisplayStatus(application, shift)}</strong>
+        {application.isReplacement && " (replacement shift)"}
+      </p>
+
+      {status === "pending" && (
+        <p>Waiting for the organiser to review your application.</p>
+      )}
+
+      {status === "rejected" && (
+        <p>The organiser did not approve this application. You can apply for other shifts.</p>
+      )}
+
+      {status === "approved" && (
+        <div>
+          <p>
+            Points on completion: {points}
+            {bonus > 0 && ` (includes +${bonus} urgent replacement bonus)`}
+          </p>
+
+          {withdrawable && !isWithdrawing && (
+            <button type="button" onClick={handleStartWithdraw}>
+              Withdraw from shift
+            </button>
+          )}
+
+          {withdrawable && isWithdrawing && (
+            <WithdrawForm
+              applicationId={application.id}
+              shiftLabel={shiftLabel}
+              onConfirm={handleConfirm}
+              onCancel={onCancelWithdraw}
+            />
+          )}
+
+          {!withdrawable && hasShiftStarted(shift) && (
+            <p>Withdrawal is closed because this shift has already started.</p>
+          )}
+        </div>
+      )}
+
+      {status === "withdrawn" && (
+        <div>
+          <p>Your reason: {application.withdrawalReason || "-"}</p>
+          <p>This shift was released so other volunteers can apply.</p>
+        </div>
+      )}
+
+      {status === "completed" && (
+        <div>
+          <p>Completed on {formatDateTime(application.completedAt)}.</p>
+          <p>Points awarded: {application.awardedPoints}</p>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// Props:
+//   currentUser  - the logged-in (mock) volunteer
+//   applications, shifts, events - shared arrays owned by App
+//   onWithdraw   - function(applicationId, reason) => { ok, message }
+function MyShiftsPage({ currentUser, applications, shifts, events, onWithdraw }) {
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [withdrawingId, setWithdrawingId] = useState(null);
+  const [feedback, setFeedback] = useState(null);
+
+  // Join each of this volunteer's applications with its shift and event.
+  const records = applications
+    .filter((a) => a.volunteerId === currentUser.id)
+    .map((application) => {
+      const shift = shifts.find((s) => s.id === application.shiftId);
+      const event = shift ? events.find((e) => e.id === shift.eventId) : undefined;
+      return { application, shift, event };
+    })
+    .filter((r) => r.shift && r.event)
+    .sort((a, b) => new Date(a.shift.startAt) - new Date(b.shift.startAt));
+
+  const counts = records.reduce(
+    (acc, r) => ({
+      ...acc,
+      [r.application.status]: (acc[r.application.status] || 0) + 1,
+    }),
+    { all: records.length }
+  );
+
+  const visibleRecords =
+    statusFilter === "all"
+      ? records
+      : records.filter((r) => r.application.status === statusFilter);
+
+  function handleFilterChange(e) {
+    setStatusFilter(e.target.value);
+    setWithdrawingId(null);
+  }
+
+  function handleStartWithdraw(applicationId) {
+    setFeedback(null);
+    setWithdrawingId(applicationId);
+  }
+
+  function handleCancelWithdraw() {
+    setWithdrawingId(null);
+  }
+
+  function handleConfirmWithdraw(applicationId, reason) {
+    const result = onWithdraw(applicationId, reason);
+    setFeedback({ type: result.ok ? "success" : "error", message: result.message });
+    if (result.ok) setWithdrawingId(null);
+  }
+
+  return (
+    <section>
+      <h1>My Shifts</h1>
+      <p>Track your applications and withdraw from approved shifts before they start.</p>
+
+      <FeedbackMessage feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+      <p>
+        <label htmlFor="status-filter">Show: </label>
+        <select
+          id="status-filter"
+          value={statusFilter}
+          onChange={handleFilterChange}
+        >
+          {STATUS_FILTERS.map((status) => (
+            <option key={status} value={status}>
+              {status === "all" ? "All" : status.charAt(0).toUpperCase() + status.slice(1)}{" "}
+              ({counts[status] || 0})
+            </option>
+          ))}
+        </select>
+      </p>
+
+      {records.length === 0 && (
+        <p>You have not applied for any shifts yet. Browse events on Volunteer Home to get started.</p>
+      )}
+
+      {records.length > 0 && visibleRecords.length === 0 && (
+        <p>No {statusFilter} shifts to show.</p>
+      )}
+
+      {visibleRecords.length > 0 && (
+        <ul>
+          {visibleRecords.map((record) => (
+            <ShiftRecordCard
+              key={record.application.id}
+              record={record}
+              isWithdrawing={withdrawingId === record.application.id}
+              onStartWithdraw={handleStartWithdraw}
+              onCancelWithdraw={handleCancelWithdraw}
+              onConfirmWithdraw={handleConfirmWithdraw}
+            />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default MyShiftsPage;

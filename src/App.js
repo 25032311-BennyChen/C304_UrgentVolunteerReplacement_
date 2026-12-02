@@ -1,7 +1,7 @@
 import {useState} from "react";
-import Navbar from "./Navbar.js"
-import VolunteerHome from "../pages/VolunteerHome.js";
-import VolunteerRequests from "../pages/VolunteerRequests.js";
+import Navbar from "./components/Navbar.js"
+import VolunteerHome from "./pages/VolunteerHome.js";
+import VolunteerRequests from "./pages/VolunteerRequests.js";
 
 
 function App() {

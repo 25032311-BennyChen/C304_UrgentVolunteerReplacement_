@@ -145,21 +145,11 @@ function App({ renderExtras }) {
   const [currentUserId, setCurrentUserId] = useState("U02"); // mock user selector
 
   const [users, setUsers] = useState([
-    { id: "U01", name: "Demo Organiser", email: "organiser@shiftrescue.test", role: "organiser", organisation: "RP Student Events Club", skills: [] },
     { id: "U02", name: "Demo Volunteer", email: "volunteer@shiftrescue.test", role: "volunteer", organisation: "", skills: ["First aid", "Mandarin"] },
     { id: "U03", name: "Second Volunteer", email: "volunteer2@shiftrescue.test", role: "volunteer", organisation: "", skills: ["Photography"] },
   ]);
 
   const [events] = useState([
-    {
-      id: "E01",
-      organiserId: "U01",
-      title: "Community Food Packing",
-      description: "Pack grocery bags for neighbourhood households.",
-      location: "Community Hall",
-      startDate: "2027-01-09",
-      endDate: "2027-01-09"
-    },
     {
       id: "E02",
       organiserId: "U01",

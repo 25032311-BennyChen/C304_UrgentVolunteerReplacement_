@@ -1,17 +1,9 @@
-// Shared helper functions for My Shifts, Points & Rewards and Profile (Member 3).
-// Pure functions only (no React) so they are easy to test and to reuse in CA2.
+// Helpers shared by more than one file (App, MyShiftsPage, PointsRewardsPage, demo).
+// Pure functions only (no React), so they are easy to test and to reuse in CA2.
 
 export const NORMAL_POINTS = 100;
 export const MAX_REASON_LENGTH = 200;
 export const MIN_REASON_LENGTH = 10;
-
-export const STATUS_LABELS = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
-  completed: "Completed",
-};
 
 // ---------- time helpers ----------
 
@@ -37,10 +29,6 @@ export function formatDateTime(isoString) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-export function makeId(prefix) {
-  return prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 }
 
 // ---------- urgency and points rules (from the proposal) ----------
@@ -81,28 +69,7 @@ export function getBalance(transactions, userId) {
     .reduce((sum, t) => sum + t.amount, 0);
 }
 
-export function hasAwardedPoints(transactions, applicationId) {
-  return transactions.some(
-    (t) => t.type === "earn" && t.applicationId === applicationId
-  );
-}
-
-// ---------- shift record helpers ----------
-
-// Withdrawal is only allowed for approved shifts that have not started yet.
-export function canWithdraw(application, shift, now = new Date()) {
-  return application.status === "approved" && !hasShiftStarted(shift, now);
-}
-
-// Label shown to the volunteer (adds time-based detail to "approved").
-export function getDisplayStatus(application, shift, now = new Date()) {
-  if (application.status !== "approved") {
-    return STATUS_LABELS[application.status] || application.status;
-  }
-  if (hasShiftEnded(shift, now)) return "Approved - awaiting completion verification";
-  if (hasShiftStarted(shift, now)) return "Approved - in progress";
-  return "Approved";
-}
+// ---------- withdrawal reason validation ----------
 
 // Returns an error message, or "" when the reason is valid.
 export function validateWithdrawalReason(reason) {

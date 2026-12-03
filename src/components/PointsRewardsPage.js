@@ -1,10 +1,30 @@
 import { useState } from "react";
-import FeedbackMessage from "../utils/FeedbackMessage";
 import { formatDateTime, getApplicationPoints, getBalance, getBonusPoints } from "../utils/shiftUtils";
 
+// Reusable feedback banner. feedback = { type: "success" | "error", message: string } or null.
+function FeedbackMessage({ feedback, onDismiss }) {
+  if (!feedback) return null;
+
+  const isError = feedback.type === "error";
+
+  return (
+    <p role={isError ? "alert" : "status"}>
+      <strong>{isError ? "Error: " : "Success: "}</strong>
+      {feedback.message}{" "}
+      {onDismiss && (
+        <button type="button" onClick={onDismiss}>
+          Dismiss
+        </button>
+      )}
+    </p>
+  );
+}
+
+// Volunteer > Points & Rewards page.
 // This file holds the page plus its child components:
 //   PointsRewardsPage -> BalanceSummary, RewardCard (one per reward), TransactionHistory
 
+// Shows the points balance and a short breakdown. Pure display component.
 // Props: balance, totalEarned, totalRedeemed, upcomingPoints (all numbers)
 function BalanceSummary({ balance, totalEarned, totalRedeemed, upcomingPoints }) {
   return (
@@ -22,6 +42,7 @@ function BalanceSummary({ balance, totalEarned, totalRedeemed, upcomingPoints })
   );
 }
 
+// One reward in the catalogue, with a two-step redeem button.
 // Props:
 //   reward    - { id, name, description, cost, stock }
 //   balance   - volunteer's current points
@@ -83,6 +104,7 @@ function RewardCard({ reward, balance, onRedeem }) {
   );
 }
 
+// Points + redemption history for one volunteer, newest first, with a type filter.
 // Props: transactions (already limited to this volunteer), applications, shifts, events, rewards
 function TransactionHistory({ transactions, applications, shifts, events, rewards }) {
   const [typeFilter, setTypeFilter] = useState("all");
@@ -156,6 +178,7 @@ function TransactionHistory({ transactions, applications, shifts, events, reward
   );
 }
 
+// Volunteer > Points & Rewards
 // Props:
 //   currentUser, applications, shifts, events, rewards, pointTransactions - shared data from App
 //   onRedeem - function(rewardId) => { ok, message }

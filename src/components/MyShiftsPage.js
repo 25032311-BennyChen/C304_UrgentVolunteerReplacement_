@@ -1,12 +1,10 @@
 import { useState } from "react";
-import FeedbackMessage from "../utils/FeedbackMessage";
 import {
   MAX_REASON_LENGTH,
-  canWithdraw,
   formatDateTime,
   getApplicationPoints,
   getBonusPoints,
-  getDisplayStatus,
+  hasShiftEnded,
   hasShiftStarted,
   validateWithdrawalReason,
 } from "../utils/shiftUtils";
@@ -14,6 +12,48 @@ import {
 // Volunteer > My Shifts page.
 // This file holds the page plus its two child components:
 //   MyShiftsPage -> ShiftRecordCard (one per application) -> WithdrawForm
+
+// Reusable feedback banner. feedback = { type: "success" | "error", message: string } or null.
+function FeedbackMessage({ feedback, onDismiss }) {
+  if (!feedback) return null;
+
+  const isError = feedback.type === "error";
+
+  return (
+    <p role={isError ? "alert" : "status"}>
+      <strong>{isError ? "Error: " : "Success: "}</strong>
+      {feedback.message}{" "}
+      {onDismiss && (
+        <button type="button" onClick={onDismiss}>
+          Dismiss
+        </button>
+      )}
+    </p>
+  );
+}
+
+const STATUS_LABELS = {
+  pending: "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  withdrawn: "Withdrawn",
+  completed: "Completed",
+};
+
+// Withdrawal is only allowed for approved shifts that have not started yet.
+export function canWithdraw(application, shift, now = new Date()) {
+  return application.status === "approved" && !hasShiftStarted(shift, now);
+}
+
+// Label shown to the volunteer (adds time-based detail to "approved").
+function getDisplayStatus(application, shift, now = new Date()) {
+  if (application.status !== "approved") {
+    return STATUS_LABELS[application.status] || application.status;
+  }
+  if (hasShiftEnded(shift, now)) return "Approved - awaiting completion verification";
+  if (hasShiftStarted(shift, now)) return "Approved - in progress";
+  return "Approved";
+}
 
 const STATUS_FILTERS = [
   "all",
@@ -103,6 +143,7 @@ function WithdrawForm({ applicationId, shiftLabel, onConfirm, onCancel }) {
   );
 }
 
+// One row in the My Shifts list (reusable for every status).
 // Props:
 //   record            - { application, shift, event }
 //   isWithdrawing     - boolean, true when this card's withdraw form is open
@@ -196,6 +237,7 @@ function ShiftRecordCard({
   );
 }
 
+// Volunteer > My Shifts
 // Props:
 //   currentUser  - the logged-in (mock) volunteer
 //   applications, shifts, events - shared arrays owned by App

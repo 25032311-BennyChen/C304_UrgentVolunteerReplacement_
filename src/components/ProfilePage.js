@@ -1,5 +1,23 @@
 import { useState } from "react";
-import FeedbackMessage from "../utils/FeedbackMessage";
+
+// Reusable feedback banner. feedback = { type: "success" | "error", message: string } or null.
+function FeedbackMessage({ feedback, onDismiss }) {
+  if (!feedback) return null;
+
+  const isError = feedback.type === "error";
+
+  return (
+    <p role={isError ? "alert" : "status"}>
+      <strong>{isError ? "Error: " : "Success: "}</strong>
+      {feedback.message}{" "}
+      {onDismiss && (
+        <button type="button" onClick={onDismiss}>
+          Dismiss
+        </button>
+      )}
+    </p>
+  );
+}
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MAX_SKILLS = 10;
@@ -30,6 +48,7 @@ function validate(values, role) {
   return errors;
 }
 
+// Shared Profile page for both roles (organiser sees organisation, volunteer sees skills).
 // Props:
 //   user   - the current user object
 //   onSave - function(userId, { name, email, organisation, skills[] }) => { ok, message }

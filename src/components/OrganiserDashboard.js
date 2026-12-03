@@ -1,5 +1,6 @@
 function OrganiserDashboard({ organiserId, events, shifts, applications }) {
     const myEvents = events.filter(event => event.organiserId === organiserId);
+    // Retrieve today's date in Singapore 
     const today = new Date().toLocaleDateString("en-CA", {
         timeZone: "Asia/Singapore"
     });

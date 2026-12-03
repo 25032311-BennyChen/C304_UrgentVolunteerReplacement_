@@ -22,20 +22,27 @@ function OrganiserHome({
   const [shiftEnd, setShiftEnd] = useState("");
   const [editingShiftId, setEditingShiftId] = useState(null);
   const myEvents = events.filter(event => event.organiserId === organiserId);
-
+  
+  // calculates number of filled places for a particular shift
   function countFilledPlaces(shiftId) {
+    // check whether the application belongs to interested spcific shift 
+    // and keep approved or completed application 
     return applications.filter(application =>
       application.shiftId === shiftId &&
       (application.status === "approved" || application.status === "completed")
     ).length;
   }
-
+  
+  // function to open the shift form for adding or editing a shift
+  // when adding shift, only pass eventid, when editing, pass both eventid and shift object
   function openShiftForm(eventId, shift = null) {
     setAddingShiftEventId(eventId);
     setEditingShiftId(shift ? shift.id : null);
     setShiftRole(shift ? shift.roleName : "");
     setShiftCapacity(shift ? String(shift.capacity) : "1");
     // The mock records use Singapore local time with a +08:00 offset.
+    // slice to exact index from 0 to 15
+    // 'datetime-local' input type does not accept timezone offset 
     setShiftStart(shift ? shift.startAt.slice(0, 16) : "");
     setShiftEnd(shift ? shift.endAt.slice(0, 16) : "");
   }
@@ -44,7 +51,8 @@ function OrganiserHome({
     setAddingShiftEventId(null);
     setEditingShiftId(null);
   }
-
+  
+  // e represents event object contains form submission infor 
   function handleSaveShift(e) {
     e.preventDefault();
     const capacity = Number(shiftCapacity);
@@ -53,13 +61,17 @@ function OrganiserHome({
       window.alert("The shift must end after it starts.");
       return;
     }
+    // check if organiser is editing an existing shift 
+    // prevent organiser from  reducing the volunteer capacity below the number of volunteers who have already been assigned to the shift.
     if (editingShiftId !== null && capacity < countFilledPlaces(editingShiftId)) {
       window.alert("Capacity must cover all assigned volunteers.");
       return;
     }
 
     const shiftDetails = {
+      // prevent empty string with whitespace entered 
       roleName: shiftRole.trim(),
+      // add back the offset so that it is consistent with structure of mock data 
       startAt: shiftStart + ":00+08:00",
       endAt: shiftEnd + ":00+08:00",
       capacity
@@ -68,23 +80,29 @@ function OrganiserHome({
       const newShift = {
         id: crypto.randomUUID(),
         eventId: addingShiftEventId,
+        // return updated shiftDetails 
         ...shiftDetails,
         replacementNeeded: false
       };
+      // add the new shift to the new array 
       setShifts(previousShifts => [...previousShifts, newShift]);
     } else {
+      // check if shift updated , if updated, use the updated shift and shiftDetails object, else use the original 
       setShifts(previousShifts => previousShifts.map(shift =>
         shift.id === editingShiftId ? { ...shift, ...shiftDetails } : shift
       ));
     }
     closeShiftForm();
   }
-
+  
   function handleDeleteShift(shiftId) {
+    // prevent organiser from deleting a shift that has volunteer applications
+    // .some to check whether at least one item in array satisfies a condition
     if (applications.some(application => application.shiftId === shiftId)) {
       window.alert("This shift has volunteer applications. You can edit its details.");
       return;
     }
+    // keep those shifts that do not match with shiftid
     setShifts(previousShifts => previousShifts.filter(shift => shift.id !== shiftId));
     if (editingShiftId === shiftId) closeShiftForm();
   }
@@ -109,6 +127,7 @@ function OrganiserHome({
 
       setEvents(previousEvents => [...previousEvents, newEvent]);
     } else {
+      // Check if any existing shifts for this event fall outside the new event dates
       const shiftOutsideDates = shifts.some(shift =>
         shift.eventId === editingEventId &&
         (shift.startAt.slice(0, 10) < eventStartDate ||
@@ -119,7 +138,8 @@ function OrganiserHome({
         window.alert("Choose event dates that include its existing shifts.");
         return;
       }
-
+      
+      // check if event updated , if updated, use the updated event and evenDetails object, else use the original 
       setEvents(previousEvents =>
         previousEvents.map(event =>
           event.id === editingEventId
@@ -136,10 +156,14 @@ function OrganiserHome({
 
   function handleDeleteEvent(eventId) {
     const eventShiftIds = shifts.filter(shift => shift.eventId === eventId).map(shift => shift.id);
+
+    // check whether any of the shift.id includes in the application array
     if (applications.some(application => eventShiftIds.includes(application.shiftId))) {
       window.alert("This event has shifts with volunteer applications.");
       return;
     }
+
+    // only keep those events that do not match the eventId and store at remainingEvents variable
     setEvents(previousEvents => {
       const remainingEvents = previousEvents.filter(
         event => event.id !== eventId
@@ -147,6 +171,8 @@ function OrganiserHome({
 
       return remainingEvents;
     });
+
+    // check if currently edit event same as the eventId, if yes, reset the form and close it
     if (eventId === editingEventId) {
       setEditingEventId(null);
       setEventName("");
@@ -157,6 +183,7 @@ function OrganiserHome({
       previousShifts.filter(shift => shift.eventId !== eventId)
     );
 
+    // check if currently adding shift form same as deleting eventid, if yes, reset the form and close it
     if (addingShiftEventId === eventId) {
       closeShiftForm();
     }
@@ -237,6 +264,7 @@ function OrganiserHome({
           </label>
           <button
             type="submit"
+            // '!' convert to boolean and reverse it, trim() remove whitespace from both ends of a string to prevent non-empty 
             disabled={!eventName.trim() || !eventLocation.trim()}
           >
             Save Event

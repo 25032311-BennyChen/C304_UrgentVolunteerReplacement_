@@ -8,12 +8,12 @@ function VolunteerRequests() {
         { shiftId: 4, shiftName: "Christmas Eve Event", shiftRole: "Food Stall Vendor", date: "2026-12-24", startTime: "10:00", endTime: "18:00", capacity: 7 }
     ]
 
-    const applications = [
+    const [applications, setApplications] = useState([
         { applicationId: "1", userid: "1", name: "Jia Jie", role: "volunteer", skills: ["Communication", "Leadership"], status: "Pending", shiftAssigned: null, shiftId: 1 },
         { applicationId: "2", userid: "2", name: "Benny", role: "volunteer", skills: ["First Aid", "Teamwork"], status: "Pending", shiftAssigned: null, shiftId: 2 },
         { applicationId: "3", userid: "3", name: "Ahmad", role: "volunteer", skills: ["Photography", "Communication"], status: "Pending", shiftAssigned: null, shiftId: 2 },
         { applicationId: "4", userid: "4", name: "we9ridgj", role: "volunteer", skills: ["Event Planning", "Management"], status: "Pending", shiftAssigned: null, shiftId: 3 }
-    ];
+    ]);
 
     const [filterStatus, setFilterStatus] = useState("Pending");
 
@@ -24,6 +24,16 @@ function VolunteerRequests() {
     const filterRequests = applications.filter((user) => {
         return filterStatus === "All" || user.status === filterStatus;
     })
+
+    const updateStatus = (id, newStatus) => {
+        setApplications(applications.map((application) => {
+            if (application.applicationId === id) {
+                return { ...application, status: newStatus };
+            }
+
+            return application;
+        }));
+    };
 
     return (
         <div>
@@ -41,9 +51,7 @@ function VolunteerRequests() {
 
             {filterRequests.map((application) => {
                 const shift = shiftList.find((shift) => shift.shiftId === application.shiftId);
-
-                const [status, setStatus] = useState(application.status);
-
+                
                 return (
                     <div>
                         <h4>{application.name}</h4>
@@ -54,11 +62,17 @@ function VolunteerRequests() {
                         <p>Status: {application.status}</p>
                         {application.status === "Pending" && (
                             <span>
-                                <button onClick={() => setStatus("Accepted")}>Approve</button>
-                                <button onClick={() => setStatus("Rejected")}>Reject</button>
+                                <button onClick={() => {
+                                    updateStatus(application.applicationId, "Accepted")
+                                    alert("Request accepted!")
+                                }}>Approve</button>
+                                <button onClick={() => {
+                                    updateStatus(application.applicationId, "Rejected")
+                                    alert("Request accepted!")
+                                }}>Reject</button>
                             </span>
                         )}
-                        <br/>
+                        <br />
                     </div>
                 )
             })}

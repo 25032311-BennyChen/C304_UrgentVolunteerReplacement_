@@ -1,22 +1,31 @@
-
 import { useState } from "react";
 
-function VolunteerHome() {
+function VolunteerHome({ volunteerId, events, shifts, applications, setApplications }) {
+    function timeLabel(value) {
+        return new Date(value).toLocaleTimeString("en-GB", {
+            timeZone: "Asia/Singapore",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
 
-    const shiftList = [
-        { shiftId: 1, shiftName: "RP Open House", shiftRole: "Visitor Guide", date: "2026-12-08", startTime: "11:00", endTime: "16:00", capacity: 5, isReplacement: false },
-        { shiftId: 2, shiftName: "Campus Sports Day", shiftRole: "Registration Assistant", date: "2026-12-16", startTime: "13:00", endTime: "16:00", capacity: 2, isReplacement: false },
-        { shiftId: 3, shiftName: "Community Cleanup", shiftRole: "Logistics Assistant", date: "2026-12-11", startTime: "09:00", endTime: "13:00", capacity: 6, isReplacement: false },
-        { shiftId: 4, shiftName: "Christmas Eve Event", shiftRole: "Food Stall Vendor", date: "2026-12-24", startTime: "10:00", endTime: "18:00", capacity: 7, isReplacement: false },
-        { shiftId: 5, shiftName: "Community Cleanup", shiftRole: "Logistics Assistant", date: "2026-12-06", startTime: "09:00", endTime: "13:00", capacity: 1, isReplacement: true }
-    ];
+    const shiftList = shifts.map(shift => {
+        const event = events.find(event => event.id === shift.eventId);
 
-    const volunteerId = "1";
-
-    const [applications, setApplications] = useState([
-        { applicationId: "1", volunteerId: "1", shiftId: 1, status: "Accepted" },
-        { applicationId: "2", volunteerId: "2", shiftId: 2, status: "Accepted" }
-    ]);
+        return {
+            shiftId: shift.id,
+            shiftName: event?.title || "Unknown event",
+            shiftRole: shift.roleName,
+            startAt: shift.startAt,
+            date: new Date(shift.startAt).toLocaleDateString("en-CA", {
+                timeZone: "Asia/Singapore"
+            }),
+            startTime: timeLabel(shift.startAt),
+            endTime: timeLabel(shift.endAt),
+            capacity: shift.capacity,
+            isReplacement: shift.replacementNeeded
+        };
+    });
 
     const [search, setSearch] = useState("");
 
@@ -28,7 +37,7 @@ function VolunteerHome() {
     };
 
     const applyForShift = (shift) => {
-        const shiftDate = new Date(`${shift.date}T${shift.startTime}:00`);
+        const shiftDate = new Date(shift.startAt);
 
         if (shiftDate <= new Date()) {
             alert("This shift has already started or expired")
@@ -38,17 +47,17 @@ function VolunteerHome() {
         const alreadyApplied = applications.some((application) =>
             application.volunteerId === volunteerId &&
             application.shiftId === shift.shiftId &&
-            application.status !== "Rejected"
+            ["pending", "approved", "completed"].includes(application.status)
         );
 
         if (alreadyApplied) {
-            alert("You have already appleid for this shift")
+            alert("You have already applied for this shift")
             return;
         }
 
         const acceptedCount = applications.filter((application) =>
             application.shiftId === shift.shiftId &&
-            application.status === "Accepted"
+            ["approved", "completed"].includes(application.status)
         ).length;
 
         if (acceptedCount >= shift.capacity) {
@@ -57,13 +66,19 @@ function VolunteerHome() {
         }
 
         const newApplication = {
-            applicationId: Date.now().toString(),
-            volunteerId: volunteerId,
+            id: crypto.randomUUID(),
+            volunteerId,
             shiftId: shift.shiftId,
-            status: "Pending"
+            status: "pending",
+            appliedAt: new Date().toISOString(),
+            isReplacement: shift.isReplacement,
+            withdrawalReason: "",
+            agreedPoints: null,
+            awardedPoints: 0,
+            completedAt: null
         };
 
-        setApplications([...applications, newApplication]);
+        setApplications(previous => [...previous, newApplication]);
         alert("Application submitted!")
     };
 
@@ -75,7 +90,7 @@ function VolunteerHome() {
         <div>
             <h1>Find Shifts</h1>
             <h3>Help an event by signing up for available shifts</h3>
-            <input placeholder="Search shifts..." value={search} onChange={(e) => setSearch(e.target.value)}/>
+            <input placeholder="Search shifts..." value={search} onChange={(e) => setSearch(e.target.value)} />
 
             <h2>Available Shifts</h2>
 
@@ -83,14 +98,12 @@ function VolunteerHome() {
 
                 const acceptedCount = applications.filter((application) =>
                     application.shiftId === shift.shiftId &&
-                    application.status === "Accepted"
+                    ["approved", "completed"].includes(application.status)
                 ).length;
 
                 const full = acceptedCount >= shift.capacity;
 
-                const expired = new Date(
-                    `${shift.date}T${shift.startTime}:00`
-                ) <= new Date();
+                const expired = new Date(shift.startAt) <= new Date();
 
                 return (
                     <div key={shift.shiftId}>
@@ -106,7 +119,7 @@ function VolunteerHome() {
             })}
 
 
-            <br/><hr/>
+            <br /><hr />
 
 
             <h2>Replacement Board</h2>
@@ -121,16 +134,16 @@ function VolunteerHome() {
                     <button
                         onClick={() => applyForShift(shift)}
                         disabled={
-                            new Date(`${shift.date}T${shift.startTime}:00`) <= new Date() ||
+                            new Date(shift.startAt) <= new Date() ||
                             applications.filter(application =>
                                 application.shiftId === shift.shiftId &&
-                                application.status === "Accepted"
+                                ["approved", "completed"].includes(application.status)
                             ).length >= shift.capacity
                         }
                     >
                         Apply for Replacement
                     </button>
-                    <hr/>
+                    <hr />
                 </div>
             ))}
         </div>

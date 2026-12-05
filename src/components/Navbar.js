@@ -1,12 +1,23 @@
-import {useState} from "react";
+function Navbar({ role, setPage }) {
+  return (
+    <nav aria-label="Main navigation">
+      {role === "volunteer" && (
+        <>
+          <button onClick={() => setPage("VolunteerHome")}>Find Events</button>
+          <button onClick={() => setPage("my-shifts")}>My Shifts</button>
+          <button onClick={() => setPage("rewards")}>Points &amp; Rewards</button>
+        </>
+      )}
 
-function Navbar({setPage}) {
-    return (
-        <nav>
-            <button onClick={() => setPage("VolunteerHome")}>Find Events</button>
-            <button onClick={() => setPage("VolunteerRequests")}>Volunteer Requests</button>
-        </nav>
-    )
+      {role === "organiser" && (
+        <button onClick={() => setPage("VolunteerRequests")}>
+          Volunteer Requests
+        </button>
+      )}
+
+      <button onClick={() => setPage("profile")}>Profile</button>
+    </nav>
+  );
 }
 
-export default Navbar
+export default Navbar;

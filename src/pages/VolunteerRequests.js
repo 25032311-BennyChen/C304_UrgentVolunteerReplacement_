@@ -1,167 +1,119 @@
 
 import { useState } from "react";
+import { calculateAgreedPoints, formatDateTime } from "../utils/shiftUtils";
 
-function VolunteerRequests() {
+function VolunteerRequests({
+  organiserId, users, events, shifts, applications,
+  setApplications, setShifts, onComplete
+}) {
+  const [filterStatus, setFilterStatus] = useState("pending");
+  const [message, setMessage] = useState("");
 
-    const shiftList = [
-        { shiftId: 1, shiftName: "RP Open House", shiftRole: "Visitor Guide", date: "2026-12-08", startTime: "11:00", endTime: "16:00", capacity: 5 },
-        { shiftId: 2, shiftName: "Campus Sports Day", shiftRole: "Registration Assistant", date: "2026-12-16", startTime: "13:00", endTime: "16:00", capacity: 2 },
-        { shiftId: 3, shiftName: "Community Cleanup", shiftRole: "Logistics Assistant", date: "2026-12-11", startTime: "09:00", endTime: "13:00", capacity: 6 },
-        { shiftId: 4, shiftName: "Christmas Eve Event", shiftRole: "Food Stall Vendor", date: "2026-12-24", startTime: "10:00", endTime: "18:00", capacity: 7 }
-    ];
+  const myEvents = events.filter(event => event.organiserId === organiserId);
+  const myEventIds = myEvents.map(event => event.id);
+  const myShifts = shifts.filter(shift => myEventIds.includes(shift.eventId));
+  const myShiftIds = myShifts.map(shift => shift.id);
 
-    const [applications, setApplications] = useState([
-        { applicationId: "1", userid: "1", name: "Jia Jie", role: "volunteer", skills: ["Communication", "Leadership"], status: "Pending", shiftAssigned: null, shiftId: 1, completedVerified: false },
-        { applicationId: "2", userid: "2", name: "Benny", role: "volunteer", skills: ["First Aid", "Teamwork"], status: "Pending", shiftAssigned: null, shiftId: 2, completedVerified: false },
-        { applicationId: "3", userid: "3", name: "Ahmad", role: "volunteer", skills: ["Photography", "Communication"], status: "Pending", shiftAssigned: null, shiftId: 2, completedVerified: false },
-        { applicationId: "4", userid: "4", name: "we9ridgj", role: "volunteer", skills: ["Event Planning", "Management"], status: "Pending", shiftAssigned: null, shiftId: 3, completedVerified: false }
-    ]);
+  const requests = applications.filter(application =>
+    myShiftIds.includes(application.shiftId) &&
+    (filterStatus === "all" || application.status === filterStatus)
+  );
 
-    const [filterStatus, setFilterStatus] = useState("Pending");
+  function updateStatus(application, shift, newStatus) {
+    if (application.status !== "pending") return;
 
-    const formatDate = (date) => {
-        return new Date(date + "T00:00:00").toLocaleDateString("en-SG", {
-            day: "numeric",
-            month: "long",
-            year: "numeric"
-        });
-    };
+    let changes = { status: newStatus };
 
-    const filterRequests = applications.filter((application) => {
-        return filterStatus === "All" || application.status === filterStatus;
-    });
+    if (newStatus === "approved") {
+      const filled = applications.filter(item =>
+        item.shiftId === shift.id &&
+        (item.status === "approved" || item.status === "completed")
+      ).length;
 
-    const updateStatus = (id, newStatus) => {
+      if (filled >= shift.capacity) {
+        setMessage("This shift is already full.");
+        return;
+      }
 
-        const application = applications.find((application) =>
-            application.applicationId === id
-        );
+      if (new Date(shift.startAt) <= new Date()) {
+        setMessage("This shift has already started.");
+        return;
+      }
 
-        const shift = shiftList.find((shift) =>
-            shift.shiftId === application.shiftId
-        );
+      const isReplacement = application.isReplacement && shift.replacementNeeded;
+      changes = {
+        ...changes,
+        isReplacement,
+        agreedPoints: calculateAgreedPoints(shift, isReplacement)
+      };
 
-        if (newStatus === "Accepted") {
+      if (shift.replacementNeeded && (isReplacement || filled + 1 === shift.capacity)) {
+        setShifts(previous => previous.map(item =>
+          item.id === shift.id ? { ...item, replacementNeeded: false } : item
+        ));
+      }
+    }
 
-            const acceptedCount = applications.filter((application) =>
-                application.shiftId === shift.shiftId &&
-                application.status === "Accepted"
-            ).length;
+    setApplications(previous => previous.map(item =>
+      item.id === application.id ? { ...item, ...changes } : item
+    ));
+    setMessage(`Request ${newStatus}.`);
+  }
 
-            if (acceptedCount >= shift.capacity) {
-                alert("Cannot approve! This shift is already full.");
-                return;
-            }
-        }
+  return (
+    <main>
+      <h1>Volunteer Requests</h1>
 
-        setApplications(applications.map((application) => {
+      <label>
+        Filter by status
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          <option value="all">All</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+          <option value="withdrawn">Withdrawn</option>
+          <option value="completed">Completed</option>
+        </select>
+      </label>
 
-            if (application.applicationId === id) {
-                return {
-                    ...application,
-                    status: newStatus,
-                    shiftAssigned: newStatus === "Accepted" ? shift.shiftId : null
-                };
-            }
+      {message && <p role="status">{message}</p>}
+      {requests.length === 0 && <p>No applications found.</p>}
 
-            return application;
-        }));
+      {requests.map(application => {
+        const shift = myShifts.find(item => item.id === application.shiftId);
+        const event = myEvents.find(item => item.id === shift.eventId);
+        const volunteer = users.find(item => item.id === application.volunteerId);
 
-        if (newStatus === "Accepted") {
-            alert("Request accepted!");
-        } else {
-            alert("Request rejected!");
-        }
-    };
+        return (
+          <article key={application.id}>
+            <h2>{volunteer?.name || application.volunteerId}</h2>
+            <p>Volunteer ID: {application.volunteerId}</p>
+            <p>Skills: {volunteer?.skills?.join(", ") || "None listed"}</p>
+            <p>{event.title} · {shift.roleName}</p>
+            <p>{formatDateTime(shift.startAt)} to {formatDateTime(shift.endAt)}</p>
+            <p>Status: {application.status}</p>
 
-    const verifyCompletion = (id) => {
-
-        setApplications(applications.map((application) => {
-
-            if (application.applicationId === id) {
-
-                const shift = shiftList.find((shift) =>
-                    shift.shiftId === application.shiftId
-                );
-
-                const shiftEnd = new Date(
-                    `${shift.date}T${shift.endTime}:00`
-                );
-
-                if (shiftEnd > new Date()) {
-                    alert("This shift has not ended yet!");
-                    return application;
-                }
-
-                return {
-                    ...application,
-                    completedVerified: true
-                };
-            }
-
-            return application;
-        }));
-
-        alert("Shift completion verified! Volunteer is eligible for rewards.");
-    };
-
-    return (
-        <div>
-            <h1>Volunteer Requests</h1>
-            <h3>Manage volunteer requests for your events</h3>
-
-            <label htmlFor="status">Select Status:</label>
-            <select
-                name="status"
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-            >
-                <option value="All">All</option>
-                <option value="Pending">Pending</option>
-                <option value="Accepted">Accepted</option>
-                <option value="Rejected">Rejected</option>
-            </select>
-
-            <br /><br />
-
-            {filterRequests.length === 0 ? (
-                <p>No applications found.</p>
-            ) : (
-                filterRequests.map((application) => {
-                    const shift = shiftList.find((shift) =>
-                        shift.shiftId === application.shiftId
-                    );
-
-                    return (
-                        <div key={application.applicationId}>
-                            <h4>{application.name}</h4>
-                            <p>Volunteer ID: {application.userid}</p>
-                            <p>Skills: {application.skills.join(", ")}</p>
-                            <p>Shift: {shift.shiftName}</p>
-                            <p>Role: {shift.shiftRole}</p>
-                            <p>Date: {formatDate(shift.date)}</p>
-                            <p>Time: {shift.startTime} - {shift.endTime}</p>
-                            <p>Status: {application.status}</p>
-
-                            {application.status === "Pending" && (
-                                <span>
-                                    <button onClick={() => updateStatus(application.applicationId, "Accepted")}>Approve</button>
-                                    <button onClick={() => updateStatus(application.applicationId, "Rejected")}>Reject</button>
-                                </span>
-                            )}
-
-                            {application.status === "Accepted" && (
-                                <div>
-                                    <p>Completion: {application.completedVerified ? "Verified" : "Not Verified"}</p>
-                                    {!application.completedVerified && (<button onClick={() => verifyCompletion(application.applicationId)}>Verify Completed Shift</button>)}
-                                </div>
-                            )}
-                        </div>
-                    );
-                })
+            {application.status === "pending" && (
+              <>
+                <button onClick={() => updateStatus(application, shift, "approved")}>
+                  Approve
+                </button>
+                <button onClick={() => updateStatus(application, shift, "rejected")}>
+                  Reject
+                </button>
+              </>
             )}
-        </div>
-    );
+
+            {application.status === "approved" && (
+              <button onClick={() => setMessage(onComplete(application.id).message)}>
+                Verify completed shift
+              </button>
+            )}
+          </article>
+        );
+      })}
+    </main>
+  );
 }
 
 export default VolunteerRequests;

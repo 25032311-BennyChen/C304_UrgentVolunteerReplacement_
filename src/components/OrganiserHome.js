@@ -34,7 +34,7 @@ function OrganiserHome({
   }
   
   // function to open the shift form for adding or editing a shift
-  // when adding shift, only pass eventid, when editing, pass both eventid and shift object
+  // when adding shift, only pass eventid, when editing shift, pass both eventid and shift object
   function openShiftForm(eventId, shift = null) {
     setAddingShiftEventId(eventId);
     setEditingShiftId(shift ? shift.id : null);
@@ -237,6 +237,7 @@ function OrganiserHome({
           <label>
             Description
             <textarea
+              required 
               value={eventDescription}
               onChange={(e) => setEventDescription(e.target.value)}
             />
@@ -340,7 +341,7 @@ function OrganiserHome({
                   onChange={(e) => setShiftEnd(e.target.value)}
                 />
               </label>
-
+              
               <button type="submit" disabled={!shiftRole.trim()}>
                 {editingShiftId === null ? "Save shift" : "Update shift"}
               </button>

@@ -14,8 +14,8 @@ import VolunteerHome from "../pages/VolunteerHome";
 import VolunteerRequests from "../pages/VolunteerRequests";
 
 // ---- When the organiser pages are merged, add (Benny's files): ----
-// import OrganiserHome from "./OrganiserHome";
-// import OrganiserDashboard from "./OrganiserDashboard";
+import OrganiserHome from "./OrganiserHome";
+import OrganiserDashboard from "./OrganiserDashboard";
 // and render them for the "home" / "dashboard" pages like the volunteer pages below.
 // Jia Jie's navigation + role switching will replace the mock user selector below.
 
@@ -153,7 +153,7 @@ function App({ renderExtras }) {
     { id: "U03", name: "Second Volunteer", email: "volunteer2@shiftrescue.test", role: "volunteer", organisation: "", skills: ["Photography"] },
   ]);
 
-  const [events] = useState([
+  const [events, setEvents] = useState([
     {
       id: "E01",
       organiserId: "U01",
@@ -266,7 +266,7 @@ function App({ renderExtras }) {
   function handleUserChange(e) {
     const nextUser = users.find((u) => u.id === e.target.value);
     setCurrentUserId(nextUser.id);
-    setPage(nextUser.role === "volunteer" ? "my-shifts" : "profile");
+    setPage(nextUser.role === "volunteer" ? "my-shifts" : "OrganiserHome");
   }
 
   return (
@@ -283,6 +283,26 @@ function App({ renderExtras }) {
       </p>
 
       <Navbar role={currentUser.role} setPage={setPage} />
+
+      {currentUser.role === "organiser" && page === "OrganiserHome" && (
+        <OrganiserHome
+          organiserId={currentUser.id}
+          events={events}
+          setEvents={setEvents}
+          shifts={shifts}
+          setShifts={setShifts}
+          applications={applications}
+        />
+      )}
+
+      {currentUser.role === "organiser" && page === "OrganiserDashboard" && (
+        <OrganiserDashboard
+          organiserId={currentUser.id}
+          events={events}
+          shifts={shifts}
+          applications={applications}
+        />
+      )}
 
       {isVolunteer && page === "VolunteerHome" && (
         <VolunteerHome

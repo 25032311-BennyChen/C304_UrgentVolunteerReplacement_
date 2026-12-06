@@ -248,7 +248,9 @@ Each member owns identifiable pages and components.
 | | |
 | --- | --- |
 | **Pages and components** | `VolunteerHome.js`, `VolunteerRequests.js`, `Navbar.js` |
-| **Features** | Event search. Apply for a shift, with duplicate, full and started-shift checks. Replacement Board listing vacant replacement shifts (not expired, with places left), soonest first. Organiser request list with status filter, approve and reject. Approval is blocked if the shift is full or started, and the points are locked with `calculateAgreedPoints`. The replacement flag clears once the vacancy is filled |
+| **Features** | 
+Volunteer Home page (Volunteer): Event search function, apply for shift as volunteer, seperate categories for normal shifts and replacement shifts. 
+Volunteer Requests page (Organiser): Review volunteer shift requests, filter based on request status, approve or reject requests, approval is blocked based on shift availability.
 | **Also responsible for** | Navigation bar, mock user/role switching, role-specific page visibility |
 | **Commit evidence** | `9a93bd8` navbar and pages, `261da0b` volunteer home and requests, `2a73ede` approve and reject, `a787d92` completed functions |
 | **Improvement notes** | Added approval checks for capacity and started shifts, and locked points at approval. |

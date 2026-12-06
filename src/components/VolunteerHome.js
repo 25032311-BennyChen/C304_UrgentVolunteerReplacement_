@@ -1,5 +1,4 @@
 import { useState } from "react";
-import volunteerHero from "../assets/volunteer-hero.png";
 import { getPriority, hasShiftStarted } from "../utils/shiftUtils";
 
 const dateFormat = new Intl.DateTimeFormat("en-SG", {
@@ -84,7 +83,6 @@ function VolunteerHome({ volunteerId, events, shifts, applications, setApplicati
           <h1>Find your next volunteering opportunity.</h1>
           <p>Discover available shifts, support your community and help events succeed.</p>
         </div>
-        <img src={volunteerHero} alt="" />
       </div>
 
       <label className="find-search">

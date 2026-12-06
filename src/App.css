@@ -324,7 +324,7 @@ body {
 }
 
 .oh-button.oh-danger {
-  color: #a12e38;
+  color: white;
 }
 
 .oh-button.oh-danger:hover,
@@ -875,7 +875,8 @@ body {
 }
 
 .request-reject {
-  border-color: #cf8f96;
+  border-color: #dc616f;
+  background-color: #dc616f;
 }
 
 .volunteer-requests .requests-feedback,

@@ -1,13 +1,7 @@
 import { useState } from "react";
 import { calculateAgreedPoints, formatDateTime } from "../utils/shiftUtils";
 
-const statusLabels = {
-  pending: "Pending",
-  approved: "Approved",
-  rejected: "Rejected",
-  withdrawn: "Withdrawn",
-  completed: "Completed"
-};
+const statusLabels = {pending: "Pending", approved: "Approved", rejected: "Rejected", withdrawn: "Withdrawn", completed: "Completed"};
 
 function VolunteerRequests({
   organiserId, users, events, shifts, applications,

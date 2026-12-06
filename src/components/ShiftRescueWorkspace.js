@@ -144,7 +144,7 @@ export function saveProfile(users, userId, changes) {
 }
 
 function App({ renderExtras }) {
-  const [page, setPage] = useState("my-shifts");
+  const [page, setPage] = useState("VolunteerHome");
   const [currentUserId, setCurrentUserId] = useState("U02"); // mock user selector
 
   const [users, setUsers] = useState([
@@ -266,23 +266,28 @@ function App({ renderExtras }) {
   function handleUserChange(e) {
     const nextUser = users.find((u) => u.id === e.target.value);
     setCurrentUserId(nextUser.id);
-    setPage(nextUser.role === "volunteer" ? "my-shifts" : "OrganiserHome");
+    setPage(nextUser.role === "volunteer" ? "VolunteerHome" : "OrganiserHome");
   }
 
   return (
     <>
-      <p>
-        <label htmlFor="user-select">Mock user: </label>
-        <select id="user-select" value={currentUserId} onChange={handleUserChange}>
-          {users.map((u) => (
-            <option key={u.id} value={u.id}>
-              {u.name} ({u.role})
-            </option>
-          ))}
-        </select>
-      </p>
-
-      <Navbar role={currentUser.role} setPage={setPage} />
+      <header className="sr-header">
+        <div className="sr-header-inner">
+          <div className="sr-brand"><span aria-hidden="true">✚</span> ShiftRescue</div>
+          <Navbar role={currentUser.role} page={page} setPage={setPage} />
+          <div className="sr-user">
+            <span className="sr-user-mark" aria-hidden="true">♙</span>
+            <label className="sr-only" htmlFor="user-select">Mock user</label>
+            <select id="user-select" value={currentUserId} onChange={handleUserChange}>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name} ({u.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </header>
 
       {currentUser.role === "organiser" && page === "OrganiserHome" && (
         <OrganiserHome
@@ -351,10 +356,6 @@ function App({ renderExtras }) {
 
       {page === "profile" && (
         <ProfilePage key={currentUser.id} user={currentUser} onSave={handleSaveProfile} />
-      )}
-
-      {!isVolunteer && page !== "profile" && (
-        <p>Organiser pages are built by Benny and Jia Jie.</p>
       )}
 
       {renderExtras &&

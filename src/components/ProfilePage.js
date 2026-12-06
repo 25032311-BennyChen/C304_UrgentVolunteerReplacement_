@@ -7,11 +7,11 @@ function FeedbackMessage({ feedback, onDismiss }) {
   const isError = feedback.type === "error";
 
   return (
-    <p role={isError ? "alert" : "status"}>
+    <p className={isError ? "profile-feedback profile-feedback--error" : "profile-feedback"} role={isError ? "alert" : "status"}>
       <strong>{isError ? "Error: " : "Success: "}</strong>
       {feedback.message}{" "}
       {onDismiss && (
-        <button type="button" onClick={onDismiss}>
+        <button type="button" className="oh-button" onClick={onDismiss}>
           Dismiss
         </button>
       )}
@@ -97,58 +97,114 @@ function ProfilePage({ user, onSave }) {
     setFeedback(null);
   }
 
+  const isOrganiser = user.role === "organiser";
+  const initials = user.name.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase();
+
   return (
-    <section>
-      <h1>Profile</h1>
-      <p>Role: {user.role === "organiser" ? "Organiser" : "Volunteer"}</p>
+    <main className="profile-page">
+      <div className="profile-heading">
+        <h1>Profile</h1>
+        <p>{isOrganiser
+          ? "Manage your personal and organisation information."
+          : "Manage your personal information and volunteer skills."}</p>
+      </div>
 
-      <FeedbackMessage feedback={feedback} onDismiss={() => setFeedback(null)} />
+      <section className="profile-summary" aria-label="Account summary">
+        <div className="profile-cover" aria-hidden="true" />
+        <div className="profile-identity">
+          <span className="profile-avatar" aria-hidden="true">{initials}</span>
+          <div>
+            <h2>{user.name}</h2>
+            {isOrganiser && user.organisation && <p>{user.organisation}</p>}
+            <span className="profile-role">{isOrganiser ? "Organiser" : "Volunteer"}</span>
+          </div>
+        </div>
+      </section>
 
-      <form onSubmit={handleSubmit} noValidate>
-        <p>
-          <label htmlFor="profile-name">Name</label>
-          <br />
-          <input id="profile-name" name="name" type="text" value={values.name} onChange={handleChange} />
-          {errors.name && <span role="alert"> Error: {errors.name}</span>}
-        </p>
+      <form className="profile-form" onSubmit={handleSubmit} noValidate>
+        <section className="profile-form-section" aria-labelledby="profile-personal-title">
+          <h2 id="profile-personal-title"><span aria-hidden="true">◎</span> Personal Information</h2>
 
-        <p>
-          <label htmlFor="profile-email">Email</label>
-          <br />
-          <input id="profile-email" name="email" type="email" value={values.email} onChange={handleChange} />
-          {errors.email && <span role="alert"> Error: {errors.email}</span>}
-        </p>
-
-        {user.role === "organiser" && (
-          <p>
-            <label htmlFor="profile-organisation">Organisation</label>
-            <br />
+          <div className="profile-field">
+            <label htmlFor="profile-name">Full name</label>
             <input
-              id="profile-organisation"
-              name="organisation"
+              id="profile-name"
+              name="name"
               type="text"
-              value={values.organisation}
+              autoComplete="name"
+              value={values.name}
               onChange={handleChange}
+              aria-invalid={Boolean(errors.name)}
+              aria-describedby={errors.name ? "profile-name-error" : undefined}
             />
-            {errors.organisation && <span role="alert"> Error: {errors.organisation}</span>}
-          </p>
-        )}
+            {errors.name && <span id="profile-name-error" className="profile-field-error">{errors.name}</span>}
+          </div>
 
-        {user.role === "volunteer" && (
-          <p>
-            <label htmlFor="profile-skills">Skills (optional, separated by commas)</label>
-            <br />
-            <input id="profile-skills" name="skills" type="text" value={values.skills} onChange={handleChange} />
-            {errors.skills && <span role="alert"> Error: {errors.skills}</span>}
-          </p>
-        )}
+          <div className="profile-field">
+            <label htmlFor="profile-email">Email address</label>
+            <input
+              id="profile-email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              value={values.email}
+              onChange={handleChange}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? "profile-email-error" : undefined}
+            />
+            {errors.email && <span id="profile-email-error" className="profile-field-error">{errors.email}</span>}
+          </div>
+        </section>
 
-        <button type="submit">Save changes</button>{" "}
-        <button type="button" onClick={handleReset}>
-          Reset
-        </button>
+        <section className="profile-form-section" aria-labelledby="profile-role-title">
+          {isOrganiser ? (
+            <>
+              <h2 id="profile-role-title"><span aria-hidden="true">▥</span> Organisation Information</h2>
+              <div className="profile-field">
+                <label htmlFor="profile-organisation">Organisation name</label>
+                <input
+                  id="profile-organisation"
+                  name="organisation"
+                  type="text"
+                  autoComplete="organization"
+                  value={values.organisation}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.organisation)}
+                  aria-describedby={errors.organisation ? "profile-organisation-hint profile-organisation-error" : "profile-organisation-hint"}
+                />
+                <p id="profile-organisation-hint">The organisation you represent when managing volunteer events.</p>
+                {errors.organisation && <span id="profile-organisation-error" className="profile-field-error">{errors.organisation}</span>}
+              </div>
+            </>
+          ) : (
+            <>
+              <h2 id="profile-role-title"><span aria-hidden="true">◇</span> Volunteer Skills</h2>
+              <div className="profile-field">
+                <label htmlFor="profile-skills">Skills (optional)</label>
+                <input
+                  id="profile-skills"
+                  name="skills"
+                  type="text"
+                  value={values.skills}
+                  onChange={handleChange}
+                  aria-invalid={Boolean(errors.skills)}
+                  aria-describedby={errors.skills ? "profile-skills-hint profile-skills-error" : "profile-skills-hint"}
+                />
+                <p id="profile-skills-hint">Separate skills with commas.</p>
+                {errors.skills && <span id="profile-skills-error" className="profile-field-error">{errors.skills}</span>}
+              </div>
+            </>
+          )}
+        </section>
+
+        <FeedbackMessage feedback={feedback} onDismiss={() => setFeedback(null)} />
+
+        <div className="profile-actions">
+          <button type="button" className="oh-button profile-reset" onClick={handleReset}>Reset</button>
+          <button type="submit" className="oh-button oh-primary">Save changes</button>
+        </div>
       </form>
-    </section>
+    </main>
   );
 }
 

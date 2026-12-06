@@ -20,11 +20,11 @@ function FeedbackMessage({ feedback, onDismiss }) {
   const isError = feedback.type === "error";
 
   return (
-    <p role={isError ? "alert" : "status"}>
+    <p className={isError ? "ms-feedback ms-feedback--error" : "ms-feedback"} role={isError ? "alert" : "status"}>
       <strong>{isError ? "Error: " : "Success: "}</strong>
       {feedback.message}{" "}
       {onDismiss && (
-        <button type="button" onClick={onDismiss}>
+        <button type="button" className="oh-button" onClick={onDismiss}>
           Dismiss
         </button>
       )}
@@ -98,7 +98,7 @@ function WithdrawForm({ applicationId, shiftLabel, onConfirm, onCancel }) {
 
   if (step === "confirm") {
     return (
-      <div>
+      <div className="ms-withdraw-form">
         <p>
           <strong>Are you sure you want to withdraw from {shiftLabel}?</strong>
         </p>
@@ -107,38 +107,38 @@ function WithdrawForm({ applicationId, shiftLabel, onConfirm, onCancel }) {
           The shift will be released immediately so other volunteers can apply.
           This cannot be undone.
         </p>
-        <button type="button" onClick={handleConfirm}>
-          Yes, withdraw
-        </button>{" "}
-        <button type="button" onClick={() => setStep("form")}>
-          Go back
-        </button>
+        <div className="ms-actions">
+          <button type="button" className="oh-button" onClick={() => setStep("form")}>
+            Go back
+          </button>
+          <button type="button" className="oh-button oh-danger ms-withdraw-button" onClick={handleConfirm}>
+            Yes, withdraw
+          </button>
+        </div>
       </div>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form className="ms-withdraw-form" onSubmit={handleSubmit} noValidate>
       <p>
         <label htmlFor={inputId}>Reason for withdrawing (required)</label>
       </p>
       <textarea
         id={inputId}
         rows={3}
-        cols={40}
         value={reason}
         onChange={handleReasonChange}
         placeholder="e.g. I have a clashing exam paper."
-        aria-invalid={error ? "true" : "false"}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? inputId + "-error" : undefined}
       />
-      <p>
-        {reason.trim().length}/{MAX_REASON_LENGTH} characters
-      </p>
-      {error && <p role="alert">Error: {error}</p>}
-      <button type="submit">Continue</button>{" "}
-      <button type="button" onClick={onCancel}>
-        Cancel
-      </button>
+      <p className="ms-character-count">{reason.trim().length}/{MAX_REASON_LENGTH} characters</p>
+      {error && <p id={inputId + "-error"} className="ms-field-error" role="alert">{error}</p>}
+      <div className="ms-actions">
+        <button type="button" className="oh-button" onClick={onCancel}>Cancel</button>
+        <button type="submit" className="oh-button oh-primary">Continue</button>
+      </div>
     </form>
   );
 }
@@ -173,37 +173,49 @@ function ShiftRecordCard({
   }
 
   return (
-    <li>
-      <h3>{shiftLabel}</h3>
-      <p>Location: {event.location}</p>
-      <p>
-        When: {formatDateTime(shift.startAt)} to {formatDateTime(shift.endAt)}
-      </p>
-      <p>
-        Status: <strong>{getDisplayStatus(application, shift)}</strong>
-        {application.isReplacement && " (replacement shift)"}
-      </p>
+    <li className="ms-card">
+      <div className="ms-card-heading">
+        <div>
+          <h2>{event.title}</h2>
+          <p className="ms-role">{shift.roleName}</p>
+        </div>
+        <span className={`ms-badge ms-badge--${status}`}>{getDisplayStatus(application, shift)}</span>
+      </div>
+
+      <div className="ms-shift-details">
+        <p><span aria-hidden="true">⌖</span> {event.location}</p>
+        <p>
+          <span aria-hidden="true">▦</span> {formatDateTime(shift.startAt)} – {formatDateTime(shift.endAt)} SGT
+        </p>
+        {application.isReplacement && <p>Replacement shift</p>}
+      </div>
 
       {status === "pending" && (
-        <p>Waiting for the organiser to review your application.</p>
+        <p className="ms-note ms-note--pending">Waiting for the organiser to review your application.</p>
       )}
 
       {status === "rejected" && (
-        <p>The organiser did not approve this application. You can apply for other shifts.</p>
+        <p className="ms-note">The organiser did not approve this application. You can apply for other shifts.</p>
       )}
 
       {status === "approved" && (
-        <div>
-          <p>
-            Points on completion: {points}
-            {bonus > 0 && ` (includes +${bonus} urgent replacement bonus)`}
-          </p>
+        <>
+          <div className="ms-card-footer">
+            <div className="ms-points">
+              <span className="ms-points-icon" aria-hidden="true">◇</span>
+              <div>
+                <p>Points on completion</p>
+                <strong>{points} points</strong>
+                {bonus > 0 && <p className="ms-point-detail">Includes +{bonus} urgent replacement bonus</p>}
+              </div>
+            </div>
 
-          {withdrawable && !isWithdrawing && (
-            <button type="button" onClick={handleStartWithdraw}>
-              Withdraw from shift
-            </button>
-          )}
+            {withdrawable && !isWithdrawing && (
+              <button type="button" className="oh-button oh-danger ms-withdraw-button" onClick={handleStartWithdraw}>
+                Withdraw from shift
+              </button>
+            )}
+          </div>
 
           {withdrawable && isWithdrawing && (
             <WithdrawForm
@@ -215,22 +227,26 @@ function ShiftRecordCard({
           )}
 
           {!withdrawable && hasShiftStarted(shift) && (
-            <p>Withdrawal is closed because this shift has already started.</p>
+            <p className="ms-note">Withdrawal is closed because this shift has already started.</p>
           )}
-        </div>
+        </>
       )}
 
       {status === "withdrawn" && (
-        <div>
+        <div className="ms-note">
           <p>Your reason: {application.withdrawalReason || "-"}</p>
           <p>This shift was released so other volunteers can apply.</p>
         </div>
       )}
 
       {status === "completed" && (
-        <div>
-          <p>Completed on {formatDateTime(application.completedAt)}.</p>
-          <p>Points awarded: {application.awardedPoints}</p>
+        <div className="ms-points ms-points--completed">
+          <span className="ms-points-icon" aria-hidden="true">◇</span>
+          <div>
+            <p>Points awarded</p>
+            <strong>+{application.awardedPoints} points</strong>
+            <p className="ms-point-detail">Completed on {formatDateTime(application.completedAt)}</p>
+          </div>
         </div>
       )}
     </li>
@@ -292,14 +308,27 @@ function MyShiftsPage({ currentUser, applications, shifts, events, onWithdraw })
   }
 
   return (
-    <section>
-      <h1>My Shifts</h1>
-      <p>Track your applications and withdraw from approved shifts before they start.</p>
+    <main className="my-shifts-page">
+      <div className="ms-heading">
+        <h1>My Shifts</h1>
+        <p>Track your volunteer applications and manage your commitments.</p>
+      </div>
 
-      <FeedbackMessage feedback={feedback} onDismiss={() => setFeedback(null)} />
+      <dl className="ms-summary" aria-label="Application summary">
+        {[
+          { status: "pending", icon: "◷" },
+          { status: "approved", icon: "✓" },
+          { status: "completed", icon: "◇" }
+        ].map(({ status, icon }) => (
+          <div className={`ms-summary-card ms-summary-card--${status}`} key={status}>
+            <dt><span aria-hidden="true">{icon}</span>{STATUS_LABELS[status]}</dt>
+            <dd>{counts[status] || 0}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <p>
-        <label htmlFor="status-filter">Show: </label>
+      <div className="ms-filter">
+        <label htmlFor="status-filter">Filter by status</label>
         <select
           id="status-filter"
           value={statusFilter}
@@ -312,18 +341,20 @@ function MyShiftsPage({ currentUser, applications, shifts, events, onWithdraw })
             </option>
           ))}
         </select>
-      </p>
+      </div>
+
+      <FeedbackMessage feedback={feedback} onDismiss={() => setFeedback(null)} />
 
       {records.length === 0 && (
-        <p>You have not applied for any shifts yet. Browse events on Volunteer Home to get started.</p>
+        <p className="ms-empty">You have not applied for any shifts yet. Visit Find Events to get started.</p>
       )}
 
       {records.length > 0 && visibleRecords.length === 0 && (
-        <p>No {statusFilter} shifts to show.</p>
+        <p className="ms-empty">No {statusFilter} shifts to show.</p>
       )}
 
       {visibleRecords.length > 0 && (
-        <ul>
+        <ul className="ms-list">
           {visibleRecords.map((record) => (
             <ShiftRecordCard
               key={record.application.id}
@@ -336,7 +367,7 @@ function MyShiftsPage({ currentUser, applications, shifts, events, onWithdraw })
           ))}
         </ul>
       )}
-    </section>
+    </main>
   );
 }
 

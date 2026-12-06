@@ -1,25 +1,30 @@
-function Navbar({ role, setPage }) {
-    return (
-        <nav aria-label="Main navigation">
-            {role === "volunteer" && (
-                <>
-                    <button onClick={() => setPage("VolunteerHome")}>Find Events</button>
-                    <button onClick={() => setPage("my-shifts")}>My Shifts</button>
-                    <button onClick={() => setPage("rewards")}>Points &amp; Rewards</button>
-                </>
-            )}
+function Navbar({ role, page, setPage }) {
+  const organiserPages = [
+    { id: "OrganiserHome", label: "Home" },
+    { id: "OrganiserDashboard", label: "Dashboard" },
+    { id: "VolunteerRequests", label: "Volunteer Requests" }
+  ];
+  const volunteerPages = [
+    { id: "VolunteerHome", label: "Find Events" },
+    { id: "my-shifts", label: "My Shifts" },
+    { id: "rewards", label: "Points & Rewards" }
+  ];
+  const pages = role === "organiser" ? organiserPages : volunteerPages;
 
-            {role === "organiser" && (
-                <>
-                    <button onClick={() => setPage("OrganiserHome")}>Organiser Home</button>
-                    <button onClick={() => setPage("OrganiserDashboard")}>Organiser Dashboard</button>
-                    <button onClick={() => setPage("VolunteerRequests")}>Volunteer Requests</button>
-                </>
-            )}
-
-            <button onClick={() => setPage("profile")}>Profile</button>
-        </nav>
-    );
+  return (
+    <nav className="sr-nav" aria-label="Main navigation">
+      {[...pages, { id: "profile", label: "Profile" }].map(item => (
+        <button
+          key={item.id}
+          type="button"
+          aria-current={page === item.id ? "page" : undefined}
+          onClick={() => setPage(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </nav>
+  );
 }
 
 export default Navbar;

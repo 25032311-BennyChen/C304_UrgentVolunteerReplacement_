@@ -8,11 +8,11 @@ function FeedbackMessage({ feedback, onDismiss }) {
   const isError = feedback.type === "error";
 
   return (
-    <p role={isError ? "alert" : "status"}>
+    <p className={isError ? "rw-feedback rw-feedback--error" : "rw-feedback"} role={isError ? "alert" : "status"}>
       <strong>{isError ? "Error: " : "Success: "}</strong>
       {feedback.message}{" "}
       {onDismiss && (
-        <button type="button" onClick={onDismiss}>
+        <button type="button" className="oh-button" onClick={onDismiss}>
           Dismiss
         </button>
       )}
@@ -28,19 +28,34 @@ function FeedbackMessage({ feedback, onDismiss }) {
 // Props: balance, totalEarned, totalRedeemed, upcomingPoints (all numbers)
 function BalanceSummary({ balance, totalEarned, totalRedeemed, upcomingPoints }) {
   return (
-    <section>
-      <h2>Available points: {balance}</h2>
-      <ul>
-        <li>Total earned: {totalEarned}</li>
-        <li>Total redeemed: {totalRedeemed}</li>
-        <li>
-          Expected from approved shifts: {upcomingPoints}
-          {upcomingPoints > 0 && " (credited only after the organiser verifies completion)"}
-        </li>
-      </ul>
-    </section>
+    <dl className="rw-summary" aria-label="Points summary">
+      <div className="rw-balance">
+        <dt><span aria-hidden="true">🏆</span>Available points</dt>
+        <dd>{balance}</dd>
+      </div>
+      <div className="rw-stat rw-stat--earned">
+        <dt><span aria-hidden="true">＋</span>Total earned</dt>
+        <dd>{totalEarned}</dd>
+      </div>
+      <div className="rw-stat rw-stat--redeemed">
+        <dt><span aria-hidden="true">◇</span>Total redeemed</dt>
+        <dd>{totalRedeemed}</dd>
+      </div>
+      <div className="rw-stat rw-stat--expected">
+        <dt><span aria-hidden="true">▦</span>Expected from approved shifts</dt>
+        <dd>{upcomingPoints}</dd>
+        {upcomingPoints > 0 && <dd className="rw-stat-note">Credited after the organiser verifies completion.</dd>}
+      </div>
+    </dl>
   );
 }
+
+const rewardIcons = {
+  R01: { mark: "✦", color: "teal" },
+  R02: { mark: "▤", color: "amber" },
+  R03: { mark: "▣", color: "blue" },
+  R04: { mark: "◇", color: "red" }
+};
 
 // One reward in the catalogue, with a two-step redeem button.
 // Props:
@@ -67,37 +82,49 @@ function RewardCard({ reward, balance, onRedeem }) {
     setIsConfirming(false);
   }
 
-  return (
-    <li>
-      <h3>{reward.name}</h3>
-      <p>{reward.description}</p>
-      <p>Cost: {reward.cost} points</p>
-      <p>Stock: {outOfStock ? "Out of stock" : `${reward.stock} left`}</p>
+  const icon = rewardIcons[reward.id] || rewardIcons.R01;
 
-      {outOfStock && <p>This reward is currently unavailable.</p>}
+  return (
+    <li className="rw-card">
+      <div className="rw-card-heading">
+        <span className={`rw-reward-icon rw-reward-icon--${icon.color}`} aria-hidden="true">{icon.mark}</span>
+        <div>
+          <h3>{reward.name}</h3>
+          <p>{reward.description}</p>
+        </div>
+      </div>
+
+      <div className="rw-card-details">
+        <strong>{reward.cost} points</strong>
+        <span className={outOfStock ? "rw-out-of-stock" : undefined}>
+          {outOfStock ? "Out of stock" : `${reward.stock} left`}
+        </span>
+      </div>
+
+      {outOfStock && <p className="rw-unavailable">This reward is currently unavailable.</p>}
 
       {!outOfStock && !canAfford && (
-        <p>You need {shortfall} more points to redeem this reward.</p>
+        <p className="rw-unavailable">You need {shortfall} more points.</p>
       )}
 
       {!outOfStock && canAfford && !isConfirming && (
-        <button type="button" onClick={handleRedeemClick}>
+        <button type="button" className="oh-button oh-primary rw-redeem" onClick={handleRedeemClick}>
           Redeem
         </button>
       )}
 
       {!outOfStock && canAfford && isConfirming && (
-        <div>
+        <div className="rw-confirm">
           <p>
             Redeem <strong>{reward.name}</strong> for {reward.cost} points? Your
             balance will become {balance - reward.cost}.
           </p>
-          <button type="button" onClick={handleConfirm}>
-            Confirm redemption
-          </button>{" "}
-          <button type="button" onClick={handleCancel}>
-            Cancel
-          </button>
+          <div className="rw-actions">
+            <button type="button" className="oh-button" onClick={handleCancel}>Cancel</button>
+            <button type="button" className="oh-button oh-primary" onClick={handleConfirm}>
+              Confirm redemption
+            </button>
+          </div>
         </div>
       )}
     </li>
@@ -134,17 +161,18 @@ function TransactionHistory({ transactions, applications, shifts, events, reward
   }
 
   return (
-    <section>
-      <h2>Points and redemption history</h2>
-
-      <p>
-        <label htmlFor="history-filter">Show: </label>
-        <select id="history-filter" value={typeFilter} onChange={handleFilterChange}>
-          <option value="all">All activity</option>
-          <option value="earn">Points earned</option>
-          <option value="redeem">Redemptions</option>
-        </select>
-      </p>
+    <section className="rw-history" aria-labelledby="reward-history-title">
+      <div className="rw-history-heading">
+        <h2 id="reward-history-title">Points and redemption history</h2>
+        <div className="rw-filter">
+          <label htmlFor="history-filter">Show</label>
+          <select id="history-filter" value={typeFilter} onChange={handleFilterChange}>
+            <option value="all">All activity</option>
+            <option value="earn">Points earned</option>
+            <option value="redeem">Redemptions</option>
+          </select>
+        </div>
+      </div>
 
       {transactions.length === 0 && (
         <p>No activity yet. Complete a verified shift to earn your first points.</p>
@@ -155,7 +183,7 @@ function TransactionHistory({ transactions, applications, shifts, events, reward
       )}
 
       {visible.length > 0 && (
-        <table border="1" cellPadding="4">
+        <table className="rw-table">
           <thead>
             <tr>
               <th>Date</th>
@@ -168,7 +196,7 @@ function TransactionHistory({ transactions, applications, shifts, events, reward
               <tr key={t.id}>
                 <td>{formatDateTime(t.createdAt)}</td>
                 <td>{describe(t)}</td>
-                <td>{t.amount > 0 ? `+${t.amount}` : t.amount}</td>
+                <td className={t.amount > 0 ? "rw-points-earned" : "rw-points-redeemed"}>{t.amount > 0 ? `+${t.amount}` : t.amount}</td>
               </tr>
             ))}
           </tbody>
@@ -218,9 +246,11 @@ function PointsRewardsPage({
   }
 
   return (
-    <section>
-      <h1>Points & Rewards</h1>
-      <p>Rewards are simulated for this prototype and are not real vouchers.</p>
+    <main className="rewards-page">
+      <div className="rw-heading">
+        <h1>Points &amp; Rewards</h1>
+        <p>All rewards are simulated for this prototype.</p>
+      </div>
 
       <FeedbackMessage feedback={feedback} onDismiss={() => setFeedback(null)} />
 
@@ -231,12 +261,12 @@ function PointsRewardsPage({
         upcomingPoints={upcomingPoints}
       />
 
-      <section>
-        <h2>Available rewards</h2>
+      <section className="rw-catalogue" aria-labelledby="reward-catalogue-title">
+        <h2 id="reward-catalogue-title">Available Rewards</h2>
         {rewards.length === 0 ? (
           <p>No rewards are available right now.</p>
         ) : (
-          <ul>
+          <ul className="rw-grid">
             {rewards.map((reward) => (
               <RewardCard
                 key={reward.id}
@@ -256,7 +286,7 @@ function PointsRewardsPage({
         events={events}
         rewards={rewards}
       />
-    </section>
+    </main>
   );
 }
 

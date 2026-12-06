@@ -10,8 +10,8 @@ import {
   validateWithdrawalReason,
 } from "../utils/shiftUtils";
 import Navbar from "./Navbar";
-import VolunteerHome from "../pages/VolunteerHome";
-import VolunteerRequests from "../pages/VolunteerRequests";
+import VolunteerHome from "./VolunteerHome";
+import VolunteerRequests from "./VolunteerRequests";
 
 // ---- When the organiser pages are merged, add (Benny's files): ----
 import OrganiserHome from "./OrganiserHome";

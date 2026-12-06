@@ -241,7 +241,7 @@ Each member owns identifiable pages and components.
 | **Features** | Create, edit and delete events and shifts. Required-field checks. A shift must end after it starts. Capacity cannot drop below the volunteers already assigned. Event dates must include existing shifts. Dashboard totals, vacancies, pending requests and a coverage ring computed from shared data |
 | **Also responsible for** | Event and shift mock data, data relationships, event-related API endpoints |
 | **Commit evidence** | `4718c84` event management, `f798e90` shift management and staffing counts, `278d61f` dashboard, `3b827c9` required fields, `6a340ec` and `195ef50` merges, `14e071b` folder structure, `e2da295` CSS |
-| **Improvement notes** | *(Benny to confirm)* Added required-field checks and the capacity/date validations; merged the pages so the dashboard reads the same shared application data. |
+| **Improvement notes** | Added required-field checks and the capacity/date validations; merged the pages so the dashboard reads the same shared application data. |
 
 ### Jia Jie: Volunteer Recruitment & Urgent Replacement
 
@@ -251,7 +251,7 @@ Each member owns identifiable pages and components.
 | **Features** | Event search. Apply for a shift, with duplicate, full and started-shift checks. Replacement Board listing vacant replacement shifts (not expired, with places left), soonest first. Organiser request list with status filter, approve and reject. Approval is blocked if the shift is full or started, and the points are locked with `calculateAgreedPoints`. The replacement flag clears once the vacancy is filled |
 | **Also responsible for** | Navigation bar, mock user/role switching, role-specific page visibility |
 | **Commit evidence** | `9a93bd8` navbar and pages, `261da0b` volunteer home and requests, `2a73ede` approve and reject, `a787d92` completed functions |
-| **Improvement notes** | *(Jia Jie to confirm)* Added approval checks for capacity and started shifts, and locked points at approval. |
+| **Improvement notes** | Added approval checks for capacity and started shifts, and locked points at approval. |
 
 ### Ahmad: Shift Management, Rewards & Profile
 
@@ -263,6 +263,80 @@ Each member owns identifiable pages and components.
 | **Also responsible for** | User and reward mock data, profile and reward API endpoints (section 6) |
 | **Commit evidence** | `d8308a6` My Shifts and Rewards pages, `07c3684` organised files and combined utils, `c6738cc` removed lines from App.js, `fedb110` and `82a660c` Profile page |
 | **Improvement notes** | (1) The business rules were moved out of the page components into pure functions that return new arrays and an `{ ok, message }` result, so every failure gives a clear reason and the rules can be tested without a browser. (2) The rules are checked again inside `withdrawShift`, even though the Withdraw button is hidden when not allowed, because the interface alone cannot protect the data. (3) The code was reorganised so each page file holds its own child components and only one shared `utils/shiftUtils.js` remains, which cut duplicate helpers. (4) Sample dates were made relative to the current time so the withdrawal and completion rules can always be demonstrated. |
+
+### Benny - Event Management & Dashboard 
+
+#### Organiser Home Page 
+- Display a listing of events created by the current organiser.
+- Implement event creation, editing and deletion.
+- Create and manage volunteer shifts for each event.
+- Display event dates, locations, descriptions and volunteer capacity.
+- Validate required form fields and shift timings.
+- Display success and error messages.
+
+#### Organiser Dashboard Page 
+- Display the total number of created events.
+- Display assigned volunteers and vacant shifts.
+- Calculate volunteer capacity and manpower shortages.
+- Display upcoming events and pending application counts.
+- Ensure statistics update when shared application data changes.
+
+#### Additional responsibilities
+-Prepare event and shift mock data, establish data relationships and document planned event-related API endpoints.
+
+### Jia Jie - Volunteer Recruitment & Urgent Replacement 
+
+#### Volunteer Home Page 
+- Display available volunteering events and shifts.
+- Implement event search and filtering.
+- Display relevant event and shift details.
+- Allow volunteers to submit applications.
+- Prevent duplicate applications and applications for full or expired -shifts.
+- Implement the urgency-based replacement board.
+- Calculate urgency levels based on remaining time before a vacant replacement shift starts.
+- Sort replacement shifts according to urgency.
+- Display application confirmation messages.
+
+#### Organiser Volunteer Requests Page
+- Display volunteer applications for the organiser's events.
+- Filter applications according to their status.
+- Allow organisers to approve or reject applications.
+- Update volunteer assignments after approval.
+- Prevent approvals that exceed shift capacity.
+- Allow organisers to verify completed shifts for reward eligibility.
+
+#### Additional responsibilities
+-Implement the navigation bar, mock user-role switching and role-specific page visibility.
+
+### Ahmad - Shift Management, Rewards & Profile 
+
+#### Volunteer My Shifts Page 
+- Display shifts that the volunteer has applied for.
+- Display pending, approved, rejected, withdrawn and completed statuses.
+- Allow volunteers to withdraw from approved shifts before they begin.
+- Implement withdrawal confirmation and reason validation.
+- Release withdrawn shifts so other volunteers can apply.
+
+#### Volunteer Points & Rewards Page 
+- Display the volunteer's available points balance.
+- Award points after verified shift completion.
+- Calculate bonus points for eligible urgent replacement shifts.
+- Display available rewards and redemption requirements.
+- Implement reward redemption and points deduction.
+- Prevent duplicate point awards and redemption with insufficient points.
+- Display points and redemption history.
+
+#### Shared Profile Page 
+-Display user information based on the selected role.
+-Allow users to edit personal information.
+-Display organisation information for organisers.
+-Display volunteering skills for volunteers.
+-Validate profile form inputs.
+
+
+#### Additional responsibilities
+-Prepare user and reward mock data and document planned profile and reward-related API endpoints.
+
 
 ### Teamwork notes
 The team agreed the data shapes up front (section 5) and the page ownership above, worked on separate branches (`Benny/…`, `JJ/…`, `Ahmad/…`), and merged into `integration/shiftrescue`.
